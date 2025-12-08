@@ -109,32 +109,64 @@ const CalendarComponent = React.memo(function CalendarComponent() {
 
   // Trigger calendar resize bila parent container berubah size
   useEffect(() => {
-    let resizeTimeout: NodeJS.Timeout | null = null
-    
     const handleResize = () => {
-      // Debounce untuk elak terlalu banyak updates
-      if (resizeTimeout) clearTimeout(resizeTimeout)
-      
-      resizeTimeout = setTimeout(() => {
-        if (calendarRef.current) {
-          const calendarApi = calendarRef.current.getApi()
+      // Force immediate resize tanpa debounce
+      if (calendarRef.current) {
+        const calendarApi = calendarRef.current.getApi()
+        // Paksa relayout dengan requestAnimationFrame
+        requestAnimationFrame(() => {
           calendarApi.updateSize()
-        }
-      }, 50) // 50ms debounce untuk smooth resize
+        })
+      }
     }
 
-    const parentElement = document.querySelector('.calendar-wrapper')?.parentElement
-    let resizeObserver: ResizeObserver | null = null
+    // Multiple observers untuk detect semua perubahan
+    const calendarWrapper = document.querySelector('.calendar-wrapper')
+    const pageContent = document.querySelector('.page-content')
+    const sidebarInset = document.querySelector('[class*="sidebar"]')?.parentElement
     
-    if (parentElement) {
-      resizeObserver = new ResizeObserver(handleResize)
-      resizeObserver.observe(parentElement)
+    let resizeObserver: ResizeObserver | null = null
+    const observedElements: Element[] = []
+    
+    // Observe semua parent elements yang mungkin berubah
+    if (calendarWrapper || pageContent || sidebarInset) {
+      resizeObserver = new ResizeObserver(() => {
+        handleResize()
+      })
+      
+      if (calendarWrapper) {
+        resizeObserver.observe(calendarWrapper)
+        observedElements.push(calendarWrapper)
+      }
+      if (pageContent && pageContent !== calendarWrapper) {
+        resizeObserver.observe(pageContent)
+        observedElements.push(pageContent)
+      }
+      if (sidebarInset && sidebarInset !== calendarWrapper && sidebarInset !== pageContent) {
+        resizeObserver.observe(sidebarInset)
+        observedElements.push(sidebarInset)
+      }
     }
 
+    // Window resize event
     window.addEventListener('resize', handleResize)
     
+    // MutationObserver untuk detect class changes (sidebar toggle)
+    const mutationObserver = new MutationObserver(() => {
+      handleResize()
+    })
+    
+    if (sidebarInset) {
+      mutationObserver.observe(sidebarInset, {
+        attributes: true,
+        attributeFilter: ['class', 'style']
+      })
+    }
+    
     // Immediate resize on mount
+    handleResize()
     setTimeout(() => handleResize(), 0)
+    setTimeout(() => handleResize(), 100)
     
     // Add edit/delete buttons to popover events
     const addButtonsToPopover = () => {
@@ -198,9 +230,9 @@ const CalendarComponent = React.memo(function CalendarComponent() {
     observer.observe(document.body, { childList: true, subtree: true })
 
     return () => {
-      if (resizeTimeout) clearTimeout(resizeTimeout)
       window.removeEventListener('resize', handleResize)
       if (resizeObserver) resizeObserver.disconnect()
+      if (mutationObserver) mutationObserver.disconnect()
       observer.disconnect()
     }
   }, [setEvents])
@@ -226,34 +258,41 @@ const CalendarComponent = React.memo(function CalendarComponent() {
         --fc-today-bg-color: hsl(var(--accent));
         width: 100% !important;
         height: 100% !important;
-        will-change: width, height;
-        contain: layout style paint;
+        max-width: 100% !important;
       }
 
       .calendar-wrapper {
-        width: 100%;
+        width: 100% !important;
+        max-width: 100% !important;
         height: 100%;
         display: flex;
         flex-direction: column;
-        will-change: width;
-        contain: layout style;
+        overflow: hidden;
       }
       
       .calendar-wrapper .fc-view-harness {
         min-height: 600px !important;
+        width: 100% !important;
+        max-width: 100% !important;
         position: relative;
         overflow: hidden;
-        will-change: width;
       }
       
       .calendar-wrapper .fc-view {
-        will-change: transform;
+        width: 100% !important;
       }
       
       .calendar-wrapper .fc .fc-scrollgrid,
       .calendar-wrapper .fc .fc-scrollgrid-section,
       .calendar-wrapper .fc table {
-        will-change: width;
+        width: 100% !important;
+        max-width: 100% !important;
+        table-layout: fixed;
+      }
+      
+      .calendar-wrapper .fc-col-header-cell,
+      .calendar-wrapper .fc-daygrid-day {
+        width: auto !important;
       }
 
       @keyframes fadeInView {

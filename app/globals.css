@@ -143,35 +143,39 @@
     animation: fadeInUp 0.5s cubic-bezier(0.4, 0, 0.2, 1);
   }
   
-  /* Exclude calendar from animations */
+  /* Exclude calendar from animations and transitions */
   .calendar-wrapper,
   .calendar-wrapper *,
   .fc,
   .fc * {
     animation: none !important;
+    transition: none !important;
   }
   
-  /* Optimize sidebar transitions */
+  /* Calendar container must resize instantly */
+  .page-content {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  
+  /* Optimize sidebar transitions - keep fast */
   [data-sidebar] {
-    transition: width 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
-    will-change: width;
+    transition: width 0.15s ease-out !important;
   }
   
-  /* Fast content reflow on sidebar toggle */
-  .sidebar-inset {
-    transition: margin-left 0.2s cubic-bezier(0.4, 0, 0.2, 1), 
-                width 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
-    will-change: margin-left, width;
+  /* Remove transition dari SidebarInset untuk instant resize */
+  main[class*="sidebar"] {
+    transition: none !important;
   }
   
-  /* GPU acceleration for calendar tables */
+  /* Force calendar tables to be responsive */
   .fc table,
   .fc-scrollgrid,
   .fc-daygrid-body,
   .fc-timegrid-body {
-    transform: translateZ(0);
-    backface-visibility: hidden;
-    will-change: width;
+    width: 100% !important;
+    max-width: 100% !important;
+    table-layout: fixed !important;
   }
   
   header:not(.fc-toolbar) {

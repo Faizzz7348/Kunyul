@@ -19,16 +19,16 @@ export default function CalendarPage() {
   return (
     <SidebarProvider defaultOpen={true}>
       <AppSidebar />
-      <SidebarInset className="transition-all duration-300 ease-out" style={{ willChange: 'width, margin' }}>
-        <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4 bg-background" style={{ transition: 'none' }}>
-          <SidebarTrigger className="-ml-1 transition-transform duration-300 hover:scale-110" />
+      <SidebarInset className="flex flex-col overflow-hidden">
+        <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4 bg-background">
+          <SidebarTrigger className="-ml-1" />
           <Separator orientation="vertical" className="mr-2 h-4" />
           <h1 className="text-lg font-semibold">Calendar</h1>
           <div className="ml-auto">
             <ThemeToggle />
           </div>
         </header>
-        <div className="flex-1 p-4 overflow-hidden page-content" style={{ willChange: 'width' }}>
+        <div className="flex-1 p-4 overflow-hidden page-content">
           {calendarContent}
         </div>
       </SidebarInset>
