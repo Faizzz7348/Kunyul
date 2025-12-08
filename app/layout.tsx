@@ -1,0 +1,37 @@
+import type { Metadata } from "next";
+import "./globals.css";
+import { ThemeProvider } from "@/components/theme-provider"
+
+export const metadata: Metadata = {
+  title: "Sidebar Demo",
+  description: "shadcn/ui sidebar component demo",
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <meta
+          name="viewport"
+          content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=5, user-scalable=yes, viewport-fit=cover"
+        />
+      </head>
+      <body className="transition-colors duration-300 min-h-screen overflow-x-hidden">
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="system"
+          enableSystem
+          disableTransitionOnChange={false}
+        >
+          <div className="h-screen w-screen overflow-hidden">
+            {children}
+          </div>
+        </ThemeProvider>
+      </body>
+    </html>
+  );
+}

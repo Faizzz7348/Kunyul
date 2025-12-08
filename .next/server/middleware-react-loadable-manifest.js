@@ -1,0 +1,1 @@
+self.__REACT_LOADABLE_MANIFEST="{\"app/calendar/page.tsx -> @/components/calendar-component\":{\"id\":\"app/calendar/page.tsx -> @/components/calendar-component\",\"files\":[\"static/chunks/_app-pages-browser_components_calendar-component_tsx.js\"]}}"

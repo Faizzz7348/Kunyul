@@ -1,0 +1,755 @@
+"use client"
+
+import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react'
+import FullCalendar from '@fullcalendar/react'
+import dayGridPlugin from '@fullcalendar/daygrid'
+import timeGridPlugin from '@fullcalendar/timegrid'
+import interactionPlugin from '@fullcalendar/interaction'
+import type { EventClickArg, DateSelectArg, EventInput } from '@fullcalendar/core'
+import { useTheme } from 'next-themes'
+
+const CalendarComponent = React.memo(function CalendarComponent() {
+  const { theme } = useTheme()
+  const calendarRef = useRef<FullCalendar>(null)
+  const [events, setEvents] = useState<EventInput[]>([
+    {
+      id: '1',
+      title: 'Meeting with Team',
+      start: new Date().toISOString().split('T')[0] + 'T10:00:00',
+      end: new Date().toISOString().split('T')[0] + 'T11:00:00',
+      backgroundColor: '#3b82f6',
+      borderColor: '#3b82f6',
+    },
+    {
+      id: '2',
+      title: 'Lunch Break',
+      start: new Date().toISOString().split('T')[0] + 'T12:00:00',
+      end: new Date().toISOString().split('T')[0] + 'T13:00:00',
+      backgroundColor: '#10b981',
+      borderColor: '#10b981',
+    },
+    {
+      id: '3',
+      title: 'Project Review',
+      start: new Date().toISOString().split('T')[0] + 'T14:00:00',
+      end: new Date().toISOString().split('T')[0] + 'T15:30:00',
+      backgroundColor: '#8b5cf6',
+      borderColor: '#8b5cf6',
+    },
+  ])
+
+  const handleDateSelect = useCallback((selectInfo: DateSelectArg) => {
+    const title = prompt('Masukkan tajuk event:')
+    const calendarApi = selectInfo.view.calendar
+
+    calendarApi.unselect()
+
+    if (title) {
+      const newEvent: EventInput = {
+        id: String(Date.now()),
+        title,
+        start: selectInfo.startStr,
+        end: selectInfo.endStr,
+        allDay: selectInfo.allDay,
+        backgroundColor: '#f59e0b',
+        borderColor: '#f59e0b',
+      }
+      setEvents(prev => [...prev, newEvent])
+    }
+  }, [])
+
+  const handleEventClick = useCallback((clickInfo: EventClickArg) => {
+    if (confirm(`Nak delete event '${clickInfo.event.title}'?`)) {
+      setEvents(prev => prev.filter(event => event.id !== clickInfo.event.id))
+    }
+  }, [])
+
+  const plugins = useMemo(() => [dayGridPlugin, timeGridPlugin, interactionPlugin], [])
+  
+  const headerToolbar = useMemo(() => ({
+    left: 'prev,next today',
+    center: 'title',
+    right: 'dayGridMonth,timeGridWeek,timeGridDay'
+  }), [])
+
+  // Trigger calendar resize bila parent container berubah size
+  useEffect(() => {
+    const handleResize = () => {
+      if (calendarRef.current) {
+        const calendarApi = calendarRef.current.getApi()
+        calendarApi.updateSize()
+      }
+    }
+
+    const parentElement = document.querySelector('.calendar-wrapper')?.parentElement
+    let resizeObserver: ResizeObserver | null = null
+    
+    if (parentElement) {
+      resizeObserver = new ResizeObserver(handleResize)
+      resizeObserver.observe(parentElement)
+    }
+
+    window.addEventListener('resize', handleResize)
+    handleResize()
+    
+    const addButtonsToPopover = () => {
+      setTimeout(() => {
+        const popoverEvents = document.querySelectorAll('.fc-popover .fc-event')
+        popoverEvents.forEach((eventEl: Element) => {
+          const htmlEl = eventEl as HTMLElement
+          if (htmlEl.querySelector('.fc-event-actions')) return
+          
+          const actionsDiv = document.createElement('div')
+          actionsDiv.className = 'fc-event-actions'
+          actionsDiv.style.cssText = 'display: flex; gap: 4px; flex-shrink: 0;'
+          
+          const editBtn = document.createElement('button')
+          editBtn.innerHTML = '✏️'
+          editBtn.style.cssText = 'background: hsl(var(--primary)); color: white; border: none; padding: 2px 6px; border-radius: 4px; cursor: pointer; font-size: 10px;'
+          editBtn.onclick = (e) => {
+            e.stopPropagation()
+            const newTitle = prompt('Edit event title:')
+            const eventId = htmlEl.getAttribute('data-event-id')
+            if (newTitle && eventId) {
+              setEvents(prev => prev.map(ev => String(ev.id) === eventId ? {...ev, title: newTitle} : ev))
+            }
+          }
+          
+          const deleteBtn = document.createElement('button')
+          deleteBtn.innerHTML = '🗑️'
+          deleteBtn.style.cssText = 'background: hsl(var(--destructive)); color: white; border: none; padding: 2px 6px; border-radius: 4px; cursor: pointer; font-size: 10px;'
+          deleteBtn.onclick = (e) => {
+            e.stopPropagation()
+            const eventId = htmlEl.getAttribute('data-event-id')
+            if (eventId) {
+              setEvents(prev => prev.filter(ev => String(ev.id) !== eventId))
+            }
+          }
+          
+          actionsDiv.appendChild(editBtn)
+          actionsDiv.appendChild(deleteBtn)
+          htmlEl.appendChild(actionsDiv)
+        })
+      }, 100)
+    }
+    
+    const observer = new MutationObserver(addButtonsToPopover)
+    observer.observe(document.body, { childList: true, subtree: true })
+
+    return () => {
+      window.removeEventListener('resize', handleResize)
+      if (resizeObserver) resizeObserver.disconnect()
+      observer.disconnect()
+    }
+  }, [])
+
+  const cssStyles = `
+        .calendar-wrapper .fc {
+          --fc-border-color: ${theme === 'dark' ? 'hsl(var(--border))' : 'hsl(var(--border))'};
+          --fc-button-bg-color: ${theme === 'dark' ? '#001f3f' : 'hsl(var(--primary))'};
+          --fc-button-border-color: ${theme === 'dark' ? '#001f3f' : 'hsl(var(--primary))'};
+          --fc-button-hover-bg-color: ${theme === 'dark' ? '#003366' : 'hsl(var(--primary) / 0.9)'};
+          --fc-button-hover-border-color: ${theme === 'dark' ? '#003366' : 'hsl(var(--primary) / 0.9)'};
+          --fc-button-active-bg-color: ${theme === 'dark' ? '#002952' : 'hsl(var(--primary) / 0.8)'};
+          --fc-button-active-border-color: ${theme === 'dark' ? '#002952' : 'hsl(var(--primary) / 0.8)'};
+          --fc-today-bg-color: ${theme === 'dark' ? 'hsl(var(--accent))' : 'hsl(var(--accent))'};
+        }
+
+        .calendar-wrapper * {
+          transition: none !important;
+        }
+        
+        .calendar-wrapper {
+          width: 100%;
+          height: 100%;
+          display: flex;
+          flex-direction: column;
+        }
+        
+        .calendar-wrapper .fc {
+          width: 100% !important;
+          flex: 1;
+          min-height: 0;
+        }
+        
+        .calendar-wrapper .fc-view-harness {
+          min-height: 600px !important;
+        }
+
+        .calendar-wrapper .fc .fc-button {
+          text-transform: capitalize;
+          font-weight: 500;
+          font-size: 10px;
+          padding: 0.5rem 1rem;
+          border-radius: 0.375rem;
+          transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+          transform: translateZ(0);
+          backface-visibility: hidden;
+          color: ${theme === 'dark' ? '#E5E4E2' : 'hsl(var(--primary-foreground))'} !important;
+        }
+
+        .calendar-wrapper .fc .fc-button:hover {
+          transform: translateY(-2px) scale(1.02);
+          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .calendar-wrapper .fc .fc-button:active {
+          transform: translateY(0) scale(0.98);
+          transition: all 0.1s cubic-bezier(0.4, 0, 0.2, 1) !important;
+        }
+
+        .calendar-wrapper .fc .fc-button:focus {
+          box-shadow: 0 0 0 2px hsl(var(--ring));
+        }
+
+        .calendar-wrapper .fc-theme-standard td,
+        .calendar-wrapper .fc-theme-standard th {
+          border-color: hsl(var(--border));
+        }
+
+        .calendar-wrapper .fc-theme-standard .fc-scrollgrid {
+          border-color: hsl(var(--border));
+        }
+
+        .calendar-wrapper .fc .fc-col-header-cell {
+          background-color: ${theme === 'dark' ? 'hsl(var(--muted))' : 'hsl(var(--muted))'};
+          color: hsl(var(--foreground));
+          font-weight: 600;
+          font-size: 10px;
+          padding: 0.75rem 0;
+          transition: background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+        }
+
+        .calendar-wrapper .fc .fc-daygrid-day-number {
+          color: hsl(var(--foreground));
+          padding: 0.5rem;
+          font-weight: 500;
+          font-size: 11px;
+          transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+        }
+
+        .calendar-wrapper .fc .fc-daygrid-day {
+          transition: background-color 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+        }
+
+        .calendar-wrapper .fc .fc-daygrid-day:hover {
+          background-color: ${theme === 'dark' ? 'hsl(var(--accent) / 0.5)' : 'hsl(var(--accent) / 0.7)'};
+        }
+
+        .calendar-wrapper .fc .fc-daygrid-day.fc-day-today {
+          background-color: ${theme === 'dark' ? 'hsl(var(--accent) / 0.3)' : 'hsl(var(--accent))'} !important;
+          animation: pulse-today 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+
+        @keyframes pulse-today {
+          0%, 100% {
+            opacity: 1;
+          }
+          50% {
+            opacity: 0.85;
+          }
+        }
+
+        .calendar-wrapper .fc .fc-daygrid-day-top {
+          flex-direction: row;
+        }
+
+        .calendar-wrapper .fc-event {
+          border-radius: 0.25rem;
+          padding: 2px 4px;
+          font-size: 10px;
+          font-weight: 500;
+          cursor: pointer;
+          transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+          transform: translateZ(0);
+          backface-visibility: hidden;
+        }
+
+        .calendar-wrapper .fc-event:hover {
+          transform: scale(1.05) translateY(-2px);
+          filter: brightness(1.15);
+          box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+          z-index: 10;
+        }
+
+        .calendar-wrapper .fc-event:active {
+          transform: scale(0.98);
+          transition: all 0.1s cubic-bezier(0.4, 0, 0.2, 1) !important;
+        }
+
+        .calendar-wrapper .fc-daygrid-event {
+          white-space: normal;
+          align-items: flex-start;
+          animation: fadeInEvent 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes fadeInEvent {
+          from {
+            opacity: 0;
+            transform: translateY(-4px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+
+        .calendar-wrapper .fc .fc-toolbar-title {
+          color: hsl(var(--foreground));
+          font-size: 14px;
+          font-weight: 600;
+        }
+
+        .calendar-wrapper .fc-direction-ltr .fc-toolbar > * > :not(:first-child) {
+          margin-left: 0.5rem;
+        }
+
+        .calendar-wrapper .fc-timegrid-slot {
+          height: 3em;
+        }
+
+        .calendar-wrapper .fc .fc-timegrid-slot-label {
+          color: hsl(var(--muted-foreground));
+          font-size: 9px;
+        }
+
+        .calendar-wrapper .fc .fc-timegrid-axis {
+          color: hsl(var(--muted-foreground));
+        }
+
+        .calendar-wrapper .fc .fc-highlight {
+          background-color: ${theme === 'dark' ? 'hsl(var(--accent) / 0.5)' : 'hsl(var(--accent) / 0.7)'} !important;
+          animation: fadeIn 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes fadeIn {
+          from {
+            opacity: 0;
+          }
+          to {
+            opacity: 1;
+          }
+        }
+
+        .calendar-wrapper .fc-theme-standard td,
+        .calendar-wrapper .fc-theme-standard th {
+          transition: border-color 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+        }
+
+        .calendar-wrapper .fc-view {
+          animation: fadeInView 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes fadeInView {
+          from {
+            opacity: 0;
+            transform: translateY(8px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+
+        ${theme === 'dark' ? `
+          .calendar-wrapper .fc-theme-standard .fc-list {
+            border-color: hsl(var(--border));
+          }
+          
+          .calendar-wrapper .fc-list-day-cushion {
+            background-color: hsl(var(--muted));
+          }
+          
+          .fc-popover {
+            background-color: hsl(var(--background)) !important;
+            border-color: hsl(var(--border)) !important;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5) !important;
+          }
+          
+          .fc-popover-header {
+            background-color: hsl(var(--muted)) !important;
+            color: #E5E4E2 !important;
+            font-weight: 600 !important;
+            font-size: 12px !important;
+            text-align: center !important;
+            display: flex !important;
+            justify-content: center !important;
+            align-items: center !important;
+          }
+          
+          .fc-popover-title {
+            text-align: center !important;
+            width: 100% !important;
+          }
+          
+          .fc-popover-body {
+            color: #E5E4E2 !important;
+            font-size: 11px !important;
+            padding: 8px !important;
+          }
+          
+          .fc-popover .fc-event {
+            color: #E5E4E2 !important;
+            font-size: 11px !important;
+            text-align: left !important;
+            display: flex !important;
+            justify-content: space-between !important;
+            align-items: center !important;
+            padding: 6px 8px !important;
+            margin-bottom: 4px !important;
+            border-radius: 4px !important;
+          }
+          
+          .fc-popover .fc-event:hover {
+            background-color: hsl(var(--accent)) !important;
+          }
+          
+          .fc-event-title {
+            flex: 1 !important;
+          }
+          
+          .fc-event-actions {
+            display: flex !important;
+            gap: 4px !important;
+          }
+        ` : `
+          .fc-popover-header {
+            text-align: center !important;
+            font-size: 12px !important;
+          }
+          
+          .fc-popover-title {
+            text-align: center !important;
+            width: 100% !important;
+          }
+          
+          .fc-popover-body {
+            font-size: 11px !important;
+          }
+          
+          .fc-popover .fc-event {
+            font-size: 11px !important;
+          }
+        `}
+      `
+
+  return (
+    <>
+      <style dangerouslySetInnerHTML={{__html: cssStyles}} />
+        .calendar-wrapper .fc {
+          --fc-border-color: ${theme === 'dark' ? 'hsl(var(--border))' : 'hsl(var(--border))'};
+          --fc-button-bg-color: ${theme === 'dark' ? '#001f3f' : 'hsl(var(--primary))'};
+          --fc-button-border-color: ${theme === 'dark' ? '#001f3f' : 'hsl(var(--primary))'};
+          --fc-button-hover-bg-color: ${theme === 'dark' ? '#003366' : 'hsl(var(--primary) / 0.9)'};
+          --fc-button-hover-border-color: ${theme === 'dark' ? '#003366' : 'hsl(var(--primary) / 0.9)'};
+          --fc-button-active-bg-color: ${theme === 'dark' ? '#002952' : 'hsl(var(--primary) / 0.8)'};
+          --fc-button-active-border-color: ${theme === 'dark' ? '#002952' : 'hsl(var(--primary) / 0.8)'};
+          --fc-today-bg-color: ${theme === 'dark' ? 'hsl(var(--accent))' : 'hsl(var(--accent))'};
+        }
+
+        .calendar-wrapper * {
+          transition: none !important;
+        }
+        
+        .calendar-wrapper {
+          width: 100%;
+          height: 100%;
+          display: flex;
+          flex-direction: column;
+        }
+        
+        .calendar-wrapper .fc {
+          width: 100% !important;
+          flex: 1;
+          min-height: 0;
+        }
+        
+        .calendar-wrapper .fc-view-harness {
+          min-height: 600px !important;
+        }
+
+        .calendar-wrapper .fc .fc-button {
+          text-transform: capitalize;
+          font-weight: 500;
+          font-size: 10px;
+          padding: 0.5rem 1rem;
+          border-radius: 0.375rem;
+          transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+          transform: translateZ(0);
+          backface-visibility: hidden;
+          color: ${theme === 'dark' ? '#E5E4E2' : 'hsl(var(--primary-foreground))'} !important;
+        }
+
+        .calendar-wrapper .fc .fc-button:hover {
+          transform: translateY(-2px) scale(1.02);
+          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .calendar-wrapper .fc .fc-button:active {
+          transform: translateY(0) scale(0.98);
+          transition: all 0.1s cubic-bezier(0.4, 0, 0.2, 1) !important;
+        }
+
+        .calendar-wrapper .fc .fc-button:focus {
+          box-shadow: 0 0 0 2px hsl(var(--ring));
+        }
+
+        .calendar-wrapper .fc-theme-standard td,
+        .calendar-wrapper .fc-theme-standard th {
+          border-color: hsl(var(--border));
+        }
+
+        .calendar-wrapper .fc-theme-standard .fc-scrollgrid {
+          border-color: hsl(var(--border));
+        }
+
+        .calendar-wrapper .fc .fc-col-header-cell {
+          background-color: ${theme === 'dark' ? 'hsl(var(--muted))' : 'hsl(var(--muted))'};
+          color: hsl(var(--foreground));
+          font-weight: 600;
+          font-size: 10px;
+          padding: 0.75rem 0;
+          transition: background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+        }
+
+        .calendar-wrapper .fc .fc-daygrid-day-number {
+          color: hsl(var(--foreground));
+          padding: 0.5rem;
+          font-weight: 500;
+          font-size: 11px;
+          transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+        }
+
+        .calendar-wrapper .fc .fc-daygrid-day {
+          transition: background-color 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+        }
+
+        .calendar-wrapper .fc .fc-daygrid-day:hover {
+          background-color: ${theme === 'dark' ? 'hsl(var(--accent) / 0.5)' : 'hsl(var(--accent) / 0.7)'};
+        }
+
+        .calendar-wrapper .fc .fc-daygrid-day.fc-day-today {
+          background-color: ${theme === 'dark' ? 'hsl(var(--accent) / 0.3)' : 'hsl(var(--accent))'} !important;
+          animation: pulse-today 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+
+        @keyframes pulse-today {
+          0%, 100% {
+            opacity: 1;
+          }
+          50% {
+            opacity: 0.85;
+          }
+        }
+
+        .calendar-wrapper .fc .fc-daygrid-day-top {
+          flex-direction: row;
+        }
+
+        .calendar-wrapper .fc-event {
+          border-radius: 0.25rem;
+          padding: 2px 4px;
+          font-size: 10px;
+          font-weight: 500;
+          cursor: pointer;
+          transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+          transform: translateZ(0);
+          backface-visibility: hidden;
+        }
+
+        .calendar-wrapper .fc-event:hover {
+          transform: scale(1.05) translateY(-2px);
+          filter: brightness(1.15);
+          box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+          z-index: 10;
+        }
+
+        .calendar-wrapper .fc-event:active {
+          transform: scale(0.98);
+          transition: all 0.1s cubic-bezier(0.4, 0, 0.2, 1) !important;
+        }
+
+        .calendar-wrapper .fc-daygrid-event {
+          white-space: normal;
+          align-items: flex-start;
+          animation: fadeInEvent 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes fadeInEvent {
+          from {
+            opacity: 0;
+            transform: translateY(-4px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+
+        .calendar-wrapper .fc .fc-toolbar-title {
+          color: hsl(var(--foreground));
+          font-size: 14px;
+          font-weight: 600;
+        }
+
+        .calendar-wrapper .fc-direction-ltr .fc-toolbar > * > :not(:first-child) {
+          margin-left: 0.5rem;
+        }
+
+        .calendar-wrapper .fc-timegrid-slot {
+          height: 3em;
+        }
+
+        .calendar-wrapper .fc .fc-timegrid-slot-label {
+          color: hsl(var(--muted-foreground));
+          font-size: 9px;
+        }
+
+        .calendar-wrapper .fc .fc-timegrid-axis {
+          color: hsl(var(--muted-foreground));
+        }
+
+        .calendar-wrapper .fc .fc-highlight {
+          background-color: ${theme === 'dark' ? 'hsl(var(--accent) / 0.5)' : 'hsl(var(--accent) / 0.7)'} !important;
+          animation: fadeIn 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes fadeIn {
+          from {
+            opacity: 0;
+          }
+          to {
+            opacity: 1;
+          }
+        }
+
+        .calendar-wrapper .fc-theme-standard td,
+        .calendar-wrapper .fc-theme-standard th {
+          transition: border-color 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+        }
+
+        /* Smooth view transitions */
+        .calendar-wrapper .fc-view {
+          animation: fadeInView 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes fadeInView {
+          from {
+            opacity: 0;
+            transform: translateY(8px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+
+        /* Dark mode specific adjustments */
+        ${theme === 'dark' ? `
+          .calendar-wrapper .fc-theme-standard .fc-list {
+            border-color: hsl(var(--border));
+          }
+          
+          .calendar-wrapper .fc-list-day-cushion {
+            background-color: hsl(var(--muted));
+          }
+          
+          .fc-popover {
+            background-color: hsl(var(--background)) !important;
+            border-color: hsl(var(--border)) !important;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5) !important;
+          }
+          
+          .fc-popover-header {
+            background-color: hsl(var(--muted)) !important;
+            color: #E5E4E2 !important;
+            font-weight: 600 !important;
+            font-size: 12px !important;
+            text-align: center !important;
+            display: flex !important;
+            justify-content: center !important;
+            align-items: center !important;
+          }
+          
+          .fc-popover-title {
+            text-align: center !important;
+            width: 100% !important;
+          }
+          
+          .fc-popover-body {
+            color: #E5E4E2 !important;
+            font-size: 11px !important;
+            padding: 8px !important;
+          }
+          
+          .fc-popover .fc-event {
+            color: #E5E4E2 !important;
+            font-size: 11px !important;
+            text-align: left !important;
+            display: flex !important;
+            justify-content: space-between !important;
+            align-items: center !important;
+            padding: 6px 8px !important;
+            margin-bottom: 4px !important;
+            border-radius: 4px !important;
+          }
+          
+          .fc-popover .fc-event:hover {
+            background-color: hsl(var(--accent)) !important;
+          }
+          
+          .fc-event-title {
+            flex: 1 !important;
+          }
+          
+          .fc-event-actions {
+            display: flex !important;
+            gap: 4px !important;
+          }
+        ` : `
+          .fc-popover-header {
+            text-align: center !important;
+            font-size: 12px !important;
+          }
+          
+          .fc-popover-title {
+            text-align: center !important;
+            width: 100% !important;
+          }
+          
+          .fc-popover-body {
+            font-size: 11px !important;
+          }
+          
+      <style dangerouslySetInnerHTML={{__html: cssStyles}} />
+      <div className="w-full h-full calendar-wrapper">
+      <FullCalendar
+        ref={calendarRef}
+        plugins={plugins}
+        headerToolbar={headerToolbar}
+        initialView="dayGridMonth"
+        editable={true}
+        selectable={true}
+        selectMirror={true}
+        dayMaxEvents={0}
+        weekends={true}
+        events={events}
+        select={handleDateSelect}
+        eventClick={handleEventClick}
+        moreLinkContent={(args) => `${args.num} Event${args.num > 1 ? 's' : ''}`}
+        height="auto"
+        contentHeight={600}
+        aspectRatio={1.8}
+        eventClassNames="transition-all"
+        windowResize={(arg) => {
+          // Prevent aggressive resizing
+          arg.view.calendar.updateSize()
+        stickyHeaderDates={true}
+      />
+      </div>
+    </>
+  ) </div>
+  )
+})
+
+export default CalendarComponent
