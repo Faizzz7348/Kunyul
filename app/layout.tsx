@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider"
+import { Toaster } from "@/components/ui/toaster"
 
 export const metadata: Metadata = {
   title: "Sidebar Demo",
@@ -30,6 +31,7 @@ export default function RootLayout({
           <div className="h-screen w-screen overflow-hidden">
             {children}
           </div>
+          <Toaster />
         </ThemeProvider>
       </body>
     </html>
