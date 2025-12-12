@@ -11,6 +11,7 @@ import {
   CreditCard,
   LifeBuoy,
   Mail,
+  MapPin,
 } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
@@ -52,6 +53,11 @@ const items = [
     title: "Calendar",
     url: "/calendar",
     icon: Calendar,
+  },
+  {
+    title: "Route",
+    url: "/route",
+    icon: MapPin,
   },
   {
     title: "Contact",
