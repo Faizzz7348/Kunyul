@@ -12,9 +12,13 @@ import {
   LifeBuoy,
   Mail,
   MapPin,
+  ChevronRight,
+  X,
 } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { useState } from "react"
+import { Input } from "@/components/ui/input"
 
 import {
   Sidebar,
@@ -27,6 +31,9 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarMenuSub,
+  SidebarMenuSubItem,
+  SidebarMenuSubButton,
   SidebarRail,
 } from "@/components/ui/sidebar"
 import {
@@ -37,6 +44,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible"
 
 const items = [
   {
@@ -56,18 +68,26 @@ const items = [
   },
   {
     title: "Route",
-    url: "/route",
     icon: MapPin,
+    submenu: [
+      {
+        title: "Route SL 1",
+        url: "/route",
+      },
+      {
+        title: "Route SL 2",
+        url: "/route-sl-2",
+      },
+      {
+        title: "Route SL 3",
+        url: "/route-sl-3",
+      },
+    ],
   },
   {
     title: "Contact",
     url: "/contact",
     icon: Mail,
-  },
-  {
-    title: "Search",
-    url: "/search",
-    icon: Search,
   },
   {
     title: "Settings",
@@ -78,6 +98,9 @@ const items = [
 
 export function AppSidebar() {
   const pathname = usePathname()
+  const [openSubmenu, setOpenSubmenu] = useState<string | null>("Route")
+  const [showSearch, setShowSearch] = useState(false)
+  const [searchQuery, setSearchQuery] = useState("")
 
   return (
     <Sidebar collapsible="icon">
@@ -103,15 +126,75 @@ export function AppSidebar() {
           <SidebarGroupLabel>Platform</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {items.map((item) => (
-                <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton asChild isActive={pathname === item.url}>
-                    <Link href={item.url}>
-                      <item.icon />
-                      <span>{item.title}</span>
-                    </Link>
+              {/* Search Field */}
+              <SidebarMenuItem>
+                {showSearch ? (
+                  <div className="flex items-center gap-2 px-2">
+                    <Input
+                      type="text"
+                      placeholder="Search..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="h-8"
+                      autoFocus
+                    />
+                    <button
+                      onClick={() => {
+                        setShowSearch(false)
+                        setSearchQuery("")
+                      }}
+                      className="flex h-8 w-8 items-center justify-center rounded-md hover:bg-sidebar-accent"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+                ) : (
+                  <SidebarMenuButton onClick={() => setShowSearch(true)}>
+                    <Search className="h-4 w-4" />
+                    <span>Search</span>
                   </SidebarMenuButton>
-                </SidebarMenuItem>
+                )}
+              </SidebarMenuItem>
+              {items.map((item) => (
+                item.submenu ? (
+                  <Collapsible
+                    key={item.title}
+                    open={openSubmenu === item.title}
+                    onOpenChange={() => setOpenSubmenu(openSubmenu === item.title ? null : item.title)}
+                  >
+                    <SidebarMenuItem>
+                      <CollapsibleTrigger asChild>
+                        <SidebarMenuButton>
+                          <item.icon />
+                          <span>{item.title}</span>
+                          <ChevronRight className={`ml-auto transition-transform ${openSubmenu === item.title ? 'rotate-90' : ''}`} />
+                        </SidebarMenuButton>
+                      </CollapsibleTrigger>
+                      <CollapsibleContent>
+                        <SidebarMenuSub>
+                          {item.submenu.map((subItem) => (
+                            <SidebarMenuSubItem key={subItem.title}>
+                              <SidebarMenuSubButton asChild isActive={pathname === subItem.url}>
+                                <Link href={subItem.url}>
+                                  <span className="text-xs">{subItem.title}</span>
+                                </Link>
+                              </SidebarMenuSubButton>
+                            </SidebarMenuSubItem>
+                          ))}
+                        </SidebarMenuSub>
+                      </CollapsibleContent>
+                    </SidebarMenuItem>
+                  </Collapsible>
+                ) : (
+                  <SidebarMenuItem key={item.title}>
+                    <SidebarMenuButton asChild isActive={pathname === item.url}>
+                      <Link href={item.url}>
+                        <item.icon />
+                        <span>{item.title}</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                )
               ))}
             </SidebarMenu>
           </SidebarGroupContent>

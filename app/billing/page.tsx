@@ -1,5 +1,6 @@
 "use client"
 
+import { useState, useEffect } from "react"
 import { Separator } from "@/components/ui/separator"
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
 import { AppSidebar } from "@/components/app-sidebar"
@@ -8,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
+import { Skeleton } from "@/components/ui/skeleton"
 import { 
   CreditCard, 
   Download, 
@@ -24,6 +26,12 @@ import {
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 
 export default function BillingPage() {
+  const [isLoading, setIsLoading] = useState(true)
+
+  useEffect(() => {
+    setTimeout(() => setIsLoading(false), 1000)
+  }, [])
+
   const invoices = [
     { id: "INV-001", date: "Dec 1, 2024", amount: "RM 99.00", status: "paid", plan: "Pro Plan" },
     { id: "INV-002", date: "Nov 1, 2024", amount: "RM 99.00", status: "paid", plan: "Pro Plan" },
@@ -46,6 +54,48 @@ export default function BillingPage() {
         </header>
         
         <div className="flex-1 overflow-auto p-4 md:p-6">
+          {isLoading ? (
+            <div className="max-w-6xl mx-auto space-y-6">
+              <Card>
+                <CardHeader>
+                  <Skeleton className="h-6 w-48 mb-2" />
+                  <Skeleton className="h-4 w-64" />
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <Skeleton className="h-10 w-full" />
+                  <Skeleton className="h-4 w-32" />
+                </CardContent>
+              </Card>
+              <div className="grid gap-4 md:grid-cols-3">
+                {[1, 2, 3].map((i) => (
+                  <Card key={i}>
+                    <CardHeader>
+                      <Skeleton className="h-4 w-24" />
+                    </CardHeader>
+                    <CardContent>
+                      <Skeleton className="h-8 w-16" />
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+              <div className="grid gap-6 md:grid-cols-3">
+                {[1, 2, 3].map((i) => (
+                  <Card key={i}>
+                    <CardHeader>
+                      <Skeleton className="h-6 w-24 mb-2" />
+                      <Skeleton className="h-8 w-20" />
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                      {[1, 2, 3, 4].map((j) => (
+                        <Skeleton key={j} className="h-4 w-full" />
+                      ))}
+                      <Skeleton className="h-10 w-full" />
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </div>
+          ) : (
           <div className="max-w-6xl mx-auto space-y-6">
             
             {/* Current Plan */}
@@ -357,6 +407,7 @@ export default function BillingPage() {
               </Card>
             </div>
           </div>
+          )}
         </div>
       </SidebarInset>
     </SidebarProvider>

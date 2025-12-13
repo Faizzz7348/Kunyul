@@ -21,15 +21,10 @@
       "static/chunks/main-app.js",
       "static/chunks/app/contact/page.js"
     ],
-    "/profile/page": [
+    "/route/page": [
       "static/chunks/webpack.js",
       "static/chunks/main-app.js",
-      "static/chunks/app/profile/page.js"
-    ],
-    "/billing/page": [
-      "static/chunks/webpack.js",
-      "static/chunks/main-app.js",
-      "static/chunks/app/billing/page.js"
+      "static/chunks/app/route/page.js"
     ],
     "/_not-found/page": [
       "static/chunks/webpack.js",

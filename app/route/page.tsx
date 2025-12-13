@@ -1,7 +1,8 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
   TableBody,
@@ -22,10 +23,10 @@ import { ThemeToggle } from "@/components/theme-toggle"
 const routeData = [
   {
     id: 1,
-    code: "RT-001",
-    location: "Kuala Lumpur",
-    delivery: "Express",
-    route: "KL → Selangor → Perak",
+    code: "43",
+    location: "KPJ Damansara",
+    delivery: "Daily",
+    route: "KL 7",
   },
   {
     id: 2,
@@ -80,6 +81,11 @@ const routeData = [
 
 export default function RoutePage() {
   const [routes, setRoutes] = useState(routeData)
+  const [isLoading, setIsLoading] = useState(true)
+
+  useEffect(() => {
+    setTimeout(() => setIsLoading(false), 1000)
+  }, [])
 
   const handleView = (id: number) => {
     console.log("View route:", id)
@@ -107,7 +113,7 @@ export default function RoutePage() {
   return (
     <SidebarProvider defaultOpen={true}>
       <AppSidebar />
-      <SidebarInset className="flex flex-col">
+      <SidebarInset className="flex flex-col overflow-hidden">
         <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4 bg-background">
           <SidebarTrigger className="-ml-1" />
           <Separator orientation="vertical" className="mr-2 h-4" />
@@ -116,7 +122,59 @@ export default function RoutePage() {
             <ThemeToggle />
           </div>
         </header>
-        <div className="flex flex-1 flex-col gap-4 p-4">
+        <div className="flex-1 overflow-auto p-4">
+          {isLoading ? (
+            <div className="space-y-6">
+              <Card>
+                <CardHeader>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <Skeleton className="h-6 w-48 mb-2" />
+                      <Skeleton className="h-4 w-64" />
+                    </div>
+                    <Skeleton className="h-10 w-32" />
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-4 border-b pb-2">
+                      {[1, 2, 3, 4, 5, 6].map((h) => (
+                        <Skeleton key={h} className="h-4 w-20" />
+                      ))}
+                    </div>
+                    {[1, 2, 3, 4, 5].map((i) => (
+                      <div key={i} className="flex items-center gap-4 py-2">
+                        <Skeleton className="h-4 w-8" />
+                        <Skeleton className="h-4 w-20" />
+                        <Skeleton className="h-4 w-32" />
+                        <Skeleton className="h-6 w-16 rounded-full" />
+                        <Skeleton className="h-4 w-48" />
+                        <div className="flex gap-2 ml-auto">
+                          <Skeleton className="h-8 w-8" />
+                          <Skeleton className="h-8 w-8" />
+                          <Skeleton className="h-8 w-8" />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+              <div className="grid gap-4 md:grid-cols-3">
+                {[1, 2, 3].map((i) => (
+                  <Card key={i}>
+                    <CardHeader>
+                      <Skeleton className="h-4 w-24" />
+                    </CardHeader>
+                    <CardContent>
+                      <Skeleton className="h-8 w-12" />
+                      <Skeleton className="h-3 w-32 mt-2" />
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-6">
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
@@ -133,33 +191,33 @@ export default function RoutePage() {
           </div>
         </CardHeader>
         <CardContent>
-          <div className="rounded-md border">
+          <div className="rounded-md border overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-[80px]">No</TableHead>
-                  <TableHead>Code</TableHead>
-                  <TableHead>Location</TableHead>
-                  <TableHead>Delivery</TableHead>
-                  <TableHead>Route</TableHead>
-                  <TableHead className="text-right">Action</TableHead>
+                  <TableHead className="w-[80px] whitespace-nowrap text-center">No</TableHead>
+                  <TableHead className="whitespace-nowrap text-center">Code</TableHead>
+                  <TableHead className="whitespace-nowrap text-center">Location</TableHead>
+                  <TableHead className="whitespace-nowrap text-center">Delivery</TableHead>
+                  <TableHead className="whitespace-nowrap text-center">Route</TableHead>
+                  <TableHead className="whitespace-nowrap text-center">Action</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {routes.map((route, index) => (
                   <TableRow key={route.id}>
-                    <TableCell className="font-medium">{index + 1}</TableCell>
-                    <TableCell>
+                    <TableCell className="font-medium whitespace-nowrap text-center">{index + 1}</TableCell>
+                    <TableCell className="whitespace-nowrap text-center">
                       <span className="font-mono text-sm">{route.code}</span>
                     </TableCell>
-                    <TableCell>{route.location}</TableCell>
-                    <TableCell>{getDeliveryBadge(route.delivery)}</TableCell>
-                    <TableCell>
+                    <TableCell className="whitespace-nowrap text-center">{route.location}</TableCell>
+                    <TableCell className="whitespace-nowrap text-center">{getDeliveryBadge(route.delivery)}</TableCell>
+                    <TableCell className="whitespace-nowrap text-center">
                       <span className="text-sm text-muted-foreground">
                         {route.route}
                       </span>
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="whitespace-nowrap text-center">
                       <div className="flex justify-end gap-2">
                         <Button
                           variant="ghost"
@@ -232,6 +290,8 @@ export default function RoutePage() {
           </CardContent>
         </Card>
       </div>
+      </div>
+      )}
         </div>
       </SidebarInset>
     </SidebarProvider>
