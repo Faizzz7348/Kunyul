@@ -1,4 +1,9 @@
 {
+  "/_not-found/page": "app/_not-found/page.js",
   "/page": "app/page.js",
-  "/calendar/page": "app/calendar/page.js"
+  "/calendar/page": "app/calendar/page.js",
+  "/route/page": "app/route/page.js",
+  "/contact/page": "app/contact/page.js",
+  "/route-sl-3/page": "app/route-sl-3/page.js",
+  "/route-sl-2/page": "app/route-sl-2/page.js"
 }

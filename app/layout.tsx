@@ -18,17 +18,18 @@ export default function RootLayout({
       <head>
         <meta
           name="viewport"
-          content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=5, user-scalable=yes, viewport-fit=cover"
+          content="width=device-width, initial-scale=1.0, maximum-scale=2.0, minimum-scale=0.5, user-scalable=yes, viewport-fit=cover"
         />
+        <meta name="theme-color" content="#000000" />
       </head>
-      <body className="transition-colors duration-300 min-h-screen overflow-x-hidden">
+      <body className="transition-colors duration-300 min-h-screen overflow-x-hidden w-full">
         <ThemeProvider
           attribute="class"
           defaultTheme="system"
           enableSystem
           disableTransitionOnChange={false}
         >
-          <div className="h-screen w-screen overflow-hidden">
+          <div className="h-screen w-full max-w-full overflow-hidden">
             {children}
           </div>
           <Toaster />

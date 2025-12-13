@@ -5,15 +5,22 @@ import FullCalendar from '@fullcalendar/react'
 import dayGridPlugin from '@fullcalendar/daygrid'
 import timeGridPlugin from '@fullcalendar/timegrid'
 import interactionPlugin from '@fullcalendar/interaction'
-import multiMonthPlugin from '@fullcalendar/multimonth'
+import listPlugin from '@fullcalendar/list'
 import type { EventClickArg, DateSelectArg, EventInput } from '@fullcalendar/core'
 import { useTheme } from 'next-themes'
+import { Button } from './ui/button'
+import { Popover, PopoverContent, PopoverTrigger } from './ui/popover'
+import { Input } from './ui/input'
+import { Pencil, Trash2 } from 'lucide-react'
 
 const CalendarComponent = React.memo(function CalendarComponent() {
   const { theme, resolvedTheme } = useTheme()
   const [mounted, setMounted] = useState(false)
   const calendarRef = useRef<FullCalendar>(null)
   const eventsRef = useRef<EventInput[]>([])
+  const [selectedEvent, setSelectedEvent] = useState<EventInput | null>(null)
+  const [popoverOpen, setPopoverOpen] = useState(false)
+  const [editTitle, setEditTitle] = useState('')
   const [events, setEvents] = useState<EventInput[]>([
     {
       id: '1',
@@ -62,17 +69,43 @@ const CalendarComponent = React.memo(function CalendarComponent() {
   }, [])
 
   const handleEventClick = useCallback((clickInfo: EventClickArg) => {
-    if (confirm(`Nak delete event '${clickInfo.event.title}'?`)) {
-      setEvents(prev => prev.filter(event => event.id !== clickInfo.event.id))
+    const eventData = events.find(e => e.id === clickInfo.event.id)
+    if (eventData) {
+      setSelectedEvent(eventData)
+      setEditTitle(eventData.title as string)
+      setPopoverOpen(true)
     }
-  }, [])
+    clickInfo.jsEvent.preventDefault()
+  }, [events])
 
-  const plugins = useMemo(() => [dayGridPlugin, timeGridPlugin, interactionPlugin, multiMonthPlugin], [])
+  const handleEditEvent = useCallback(() => {
+    if (selectedEvent && editTitle.trim()) {
+      setEvents(prev => prev.map(event => 
+        event.id === selectedEvent.id 
+          ? { ...event, title: editTitle.trim() }
+          : event
+      ))
+      setPopoverOpen(false)
+      setSelectedEvent(null)
+      setEditTitle('')
+    }
+  }, [selectedEvent, editTitle])
+
+  const handleDeleteEvent = useCallback(() => {
+    if (selectedEvent) {
+      setEvents(prev => prev.filter(event => event.id !== selectedEvent.id))
+      setPopoverOpen(false)
+      setSelectedEvent(null)
+      setEditTitle('')
+    }
+  }, [selectedEvent])
+
+  const plugins = useMemo(() => [dayGridPlugin, timeGridPlugin, interactionPlugin, listPlugin], [])
   
   const headerToolbar = useMemo(() => ({
     left: 'prev,next today',
     center: 'title',
-    right: 'multiMonthYear,dayGridMonth,timeGridWeek'
+    right: 'dayGridMonth,timeGridWeek,listWeek'
   }), [])
 
   // Responsive header toolbar for mobile
@@ -168,73 +201,11 @@ const CalendarComponent = React.memo(function CalendarComponent() {
     handleResize()
     setTimeout(() => handleResize(), 0)
     setTimeout(() => handleResize(), 100)
-    
-    // Add edit/delete buttons to popover events
-    const addButtonsToPopover = () => {
-      setTimeout(() => {
-        const popoverEvents = document.querySelectorAll('.fc-popover .fc-event')
-        popoverEvents.forEach((eventEl: Element) => {
-          const htmlEl = eventEl as HTMLElement
-          if (htmlEl.querySelector('.fc-event-actions')) return
-          
-          // Get event ID from the closest fc-event element
-          const fcEvent = htmlEl.closest('.fc-event') as HTMLElement
-          const eventId = fcEvent?.getAttribute('data-event-id') || 
-                         htmlEl.querySelector('.fc-event-title')?.textContent
-          
-          const actionsDiv = document.createElement('div')
-          actionsDiv.className = 'fc-event-actions'
-          actionsDiv.style.cssText = 'display: flex; gap: 4px; flex-shrink: 0;'
-          
-          const editBtn = document.createElement('button')
-          editBtn.innerHTML = '✏️'
-          editBtn.style.cssText = 'background: hsl(var(--primary)); color: white; border: none; padding: 2px 6px; border-radius: 4px; cursor: pointer; font-size: 10px;'
-          editBtn.title = 'Edit event'
-          editBtn.onclick = (e) => {
-            e.stopPropagation()
-            // Find the actual event by matching the title
-            const eventTitle = htmlEl.querySelector('.fc-event-title')?.textContent?.trim()
-            const event = eventsRef.current.find(ev => ev.title === eventTitle)
-            
-            if (event) {
-              const newTitle = prompt('Edit event title:', event.title as string)
-              if (newTitle && newTitle.trim() && newTitle !== event.title) {
-                setEvents(prev => prev.map(ev => 
-                  ev.id === event.id ? {...ev, title: newTitle.trim()} : ev
-                ))
-              }
-            }
-          }
-          
-          const deleteBtn = document.createElement('button')
-          deleteBtn.innerHTML = '🗑️'
-          deleteBtn.style.cssText = 'background: hsl(var(--destructive)); color: white; border: none; padding: 2px 6px; border-radius: 4px; cursor: pointer; font-size: 10px;'
-          deleteBtn.title = 'Delete event'
-          deleteBtn.onclick = (e) => {
-            e.stopPropagation()
-            const eventTitle = htmlEl.querySelector('.fc-event-title')?.textContent?.trim()
-            const event = eventsRef.current.find(ev => ev.title === eventTitle)
-            
-            if (event && confirm(`Delete "${event.title}"?`)) {
-              setEvents(prev => prev.filter(ev => ev.id !== event.id))
-            }
-          }
-          
-          actionsDiv.appendChild(editBtn)
-          actionsDiv.appendChild(deleteBtn)
-          htmlEl.appendChild(actionsDiv)
-        })
-      }, 100)
-    }
-    
-    const observer = new MutationObserver(addButtonsToPopover)
-    observer.observe(document.body, { childList: true, subtree: true })
 
     return () => {
       window.removeEventListener('resize', handleResize)
       if (resizeObserver) resizeObserver.disconnect()
       if (mutationObserver) mutationObserver.disconnect()
-      observer.disconnect()
     }
   }, [setEvents])
 
@@ -302,14 +273,6 @@ const CalendarComponent = React.memo(function CalendarComponent() {
         width: 100% !important;
         height: auto !important;
         overflow-x: hidden !important;
-      }
-
-      .calendar-wrapper .fc-multimonth {
-        height: auto !important;
-      }
-
-      .calendar-wrapper .fc-multimonth-month {
-        min-height: 300px !important;
       }
       
       .calendar-wrapper .fc .fc-scrollgrid,
@@ -705,46 +668,62 @@ const CalendarComponent = React.memo(function CalendarComponent() {
   }
 
   return (
-    <div 
-      className="w-full max-w-full calendar-wrapper overflow-x-hidden" 
-      style={{ 
-        opacity: mounted ? 1 : 0, 
-        transition: 'opacity 0.3s ease-in-out'
-      }}
-    >
-      <FullCalendar
-        ref={calendarRef}
-        plugins={plugins}
-        headerToolbar={isMobile ? headerToolbarMobile : headerToolbar}
-        initialView={isMobile ? "dayGridMonth" : "dayGridMonth"}
-        editable={true}
-        selectable={true}
-        selectMirror={true}
-        dayMaxEvents={isMobile ? 2 : 0}
-        weekends={true}
-        events={events}
-        select={handleDateSelect}
-        eventClick={handleEventClick}
-        height="auto"
-        contentHeight="auto"
-        moreLinkContent={(args) => `+${args.num} Events`}
-        moreLinkClassNames="text-[10px] font-bold"
-        windowResize={(arg) => {
-          arg.view.calendar.updateSize()
+    <>
+      <div 
+        className="w-full max-w-full calendar-wrapper overflow-x-hidden" 
+        style={{ 
+          opacity: mounted ? 1 : 0, 
+          transition: 'opacity 0.3s ease-in-out'
         }}
-        stickyHeaderDates={false}
-        dayMaxEventRows={isMobile ? 3 : 4}
-        eventMaxStack={isMobile ? 2 : 3}
-        multiMonthMaxColumns={1}
-        multiMonthMinWidth={300}
-        views={{
-          multiMonthYear: {
-            type: 'multiMonth',
-            duration: { months: 12 }
-          }
-        }}
-      />
-    </div>
+      >
+        <FullCalendar
+          ref={calendarRef}
+          plugins={plugins}
+          headerToolbar={isMobile ? headerToolbarMobile : headerToolbar}
+          initialView={isMobile ? "dayGridMonth" : "dayGridMonth"}
+          editable={true}
+          selectable={true}
+          selectMirror={true}
+          dayMaxEvents={isMobile ? 2 : 0}
+          weekends={true}
+          events={events}
+          select={handleDateSelect}
+          eventClick={handleEventClick}
+          height="auto"
+          contentHeight="auto"
+          moreLinkContent={(args) => `+${args.num} Events`}
+          moreLinkClassNames="text-[10px] font-bold"
+          windowResize={(arg) => {
+            arg.view.calendar.updateSize()
+          }}
+          stickyHeaderDates={false}
+          dayMaxEventRows={isMobile ? 3 : 4}
+          eventMaxStack={isMobile ? 2 : 3}
+        />
+      </div>
+
+      {/* Popover for Edit/Delete */}
+      <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
+        <PopoverContent className="w-80" align="center">
+          <div className="space-y-4">
+            <div>
+              <h4 className="font-semibold text-sm mb-2">Edit Event</h4>
+              <Input
+                value={editTitle}
+                onChange={(e) => setEditTitle(e.target.value)}
+                placeholder="Event title"
+                className="w-full"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    handleEditEvent()
+                  }
+                }}
+              />
+            </div>
+          </div>
+        </PopoverContent>
+      </Popover>
+    </>
   )
 })
 

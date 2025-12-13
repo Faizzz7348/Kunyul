@@ -9,9 +9,9 @@ export default function Page() {
   return (
     <SidebarProvider defaultOpen={true}>
       <AppSidebar />
-      <SidebarInset className="transition-all duration-500 ease-in-out">
-        <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4 transition-all duration-300">
-          <SidebarTrigger className="-ml-1 transition-transform duration-300 hover:scale-110" />
+      <SidebarInset className="flex flex-col w-full max-w-full overflow-hidden transition-all duration-500 ease-in-out">
+        <header className="sticky top-0 z-50 flex h-16 shrink-0 items-center gap-2 border-b px-4 bg-background transition-all duration-300">
+          <SidebarTrigger className="-ml-1" />
           <Separator orientation="vertical" className="mr-2 h-4" />
           <h1 className="text-lg font-semibold">Dashboard</h1>
           <div className="ml-auto">

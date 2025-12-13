@@ -227,4 +227,64 @@
   .custom-scrollbar::-webkit-scrollbar-thumb:hover {
     background: hsl(var(--muted-foreground) / 0.5);
   }
+  
+  /* Ensure sidebar trigger is always accessible at any zoom level */
+  button[data-sidebar="trigger"],
+  button:has(svg[data-sidebar="trigger"]) {
+    min-width: 44px !important;
+    min-height: 44px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    position: relative !important;
+    z-index: 50 !important;
+    flex-shrink: 0 !important;
+  }
+  
+  /* Improve touch targets for all interactive elements */
+  button, a[role="button"], [role="button"] {
+    min-height: 36px;
+    min-width: 36px;
+  }
+  
+  /* Prevent zoom-related layout issues */
+  html {
+    -webkit-text-size-adjust: 100%;
+    -moz-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+  
+  /* Ensure header stays at top and is always visible */
+  header {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 40 !important;
+  }
+  
+  /* Ensure sidebar is accessible on all screen sizes and zoom levels */
+  [data-state="collapsed"] + * header button[data-sidebar="trigger"],
+  [data-state="expanded"] + * header button[data-sidebar="trigger"] {
+    display: flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+  
+  /* Improve mobile/responsive behavior */
+  @media (max-width: 768px) {
+    button[data-sidebar="trigger"] {
+      min-width: 48px !important;
+      min-height: 48px !important;
+    }
+  }
+  
+  /* Prevent content overflow on zoom */
+  body, html {
+    overflow-x: hidden !important;
+    max-width: 100vw !important;
+  }
+  
+  /* Ensure all containers respect viewport width */
+  * {
+    max-width: 100%;
+  }
 }
