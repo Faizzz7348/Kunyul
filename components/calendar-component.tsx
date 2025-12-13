@@ -5,6 +5,7 @@ import FullCalendar from '@fullcalendar/react'
 import dayGridPlugin from '@fullcalendar/daygrid'
 import timeGridPlugin from '@fullcalendar/timegrid'
 import interactionPlugin from '@fullcalendar/interaction'
+import multiMonthPlugin from '@fullcalendar/multimonth'
 import type { EventClickArg, DateSelectArg, EventInput } from '@fullcalendar/core'
 import { useTheme } from 'next-themes'
 
@@ -66,12 +67,12 @@ const CalendarComponent = React.memo(function CalendarComponent() {
     }
   }, [])
 
-  const plugins = useMemo(() => [dayGridPlugin, timeGridPlugin, interactionPlugin], [])
+  const plugins = useMemo(() => [dayGridPlugin, timeGridPlugin, interactionPlugin, multiMonthPlugin], [])
   
   const headerToolbar = useMemo(() => ({
     left: 'prev,next today',
     center: 'title',
-    right: 'dayGridMonth,timeGridWeek,timeGridDay'
+    right: 'multiMonthYear,dayGridMonth,timeGridWeek'
   }), [])
 
   // Responsive header toolbar for mobile
@@ -259,27 +260,56 @@ const CalendarComponent = React.memo(function CalendarComponent() {
         width: 100% !important;
         height: 100% !important;
         max-width: 100% !important;
+        overflow-x: hidden !important;
       }
 
       .calendar-wrapper {
         width: 100% !important;
         max-width: 100% !important;
-        height: 100%;
-        display: flex;
-        flex-direction: column;
-        overflow: hidden;
+        display: block;
+        overflow-x: hidden !important;
+        overflow-y: visible !important;
+      }
+
+      .calendar-wrapper::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+      }
+
+      .calendar-wrapper::-webkit-scrollbar-track {
+        background: ${isDark ? '#1a1a1a' : '#f1f1f1'};
+        border-radius: 4px;
+      }
+
+      .calendar-wrapper::-webkit-scrollbar-thumb {
+        background: ${isDark ? '#404040' : '#888'};
+        border-radius: 4px;
+      }
+
+      .calendar-wrapper::-webkit-scrollbar-thumb:hover {
+        background: ${isDark ? '#555' : '#555'};
       }
       
       .calendar-wrapper .fc-view-harness {
-        min-height: 600px !important;
         width: 100% !important;
         max-width: 100% !important;
         position: relative;
-        overflow: hidden;
+        height: auto !important;
+        overflow-x: hidden !important;
       }
       
       .calendar-wrapper .fc-view {
         width: 100% !important;
+        height: auto !important;
+        overflow-x: hidden !important;
+      }
+
+      .calendar-wrapper .fc-multimonth {
+        height: auto !important;
+      }
+
+      .calendar-wrapper .fc-multimonth-month {
+        min-height: 300px !important;
       }
       
       .calendar-wrapper .fc .fc-scrollgrid,
@@ -288,6 +318,12 @@ const CalendarComponent = React.memo(function CalendarComponent() {
         width: 100% !important;
         max-width: 100% !important;
         table-layout: fixed;
+        overflow-x: hidden !important;
+      }
+      
+      .calendar-wrapper .fc-scroller {
+        overflow-x: hidden !important;
+        overflow-y: auto !important;
       }
       
       .calendar-wrapper .fc-col-header-cell,
@@ -616,6 +652,38 @@ const CalendarComponent = React.memo(function CalendarComponent() {
       .fc-daygrid-body {
         transition: none !important;
       }
+      
+      /* Prevent all horizontal scrolling */
+      .calendar-wrapper,
+      .calendar-wrapper *,
+      .fc,
+      .fc *,
+      .fc-view-harness,
+      .fc-scroller-liquid,
+      .fc-scroller-liquid-absolute {
+        overflow-x: hidden !important;
+      }
+      
+      /* Mobile responsive */
+      @media (max-width: 768px) {
+        .calendar-wrapper .fc .fc-toolbar-title {
+          font-size: 12px !important;
+        }
+        
+        .calendar-wrapper .fc .fc-button {
+          font-size: 9px !important;
+          padding: 0.4rem 0.6rem !important;
+        }
+        
+        .calendar-wrapper .fc .fc-col-header-cell {
+          font-size: 9px !important;
+          padding: 0.5rem 0 !important;
+        }
+        
+        .calendar-wrapper .fc-daygrid-day-number {
+          font-size: 10px !important;
+        }
+      }
     `
     document.head.appendChild(style)
 
@@ -637,7 +705,13 @@ const CalendarComponent = React.memo(function CalendarComponent() {
   }
 
   return (
-    <div className="w-full h-full calendar-wrapper" style={{ opacity: mounted ? 1 : 0, transition: 'opacity 0.3s ease-in-out' }}>
+    <div 
+      className="w-full max-w-full calendar-wrapper overflow-x-hidden" 
+      style={{ 
+        opacity: mounted ? 1 : 0, 
+        transition: 'opacity 0.3s ease-in-out'
+      }}
+    >
       <FullCalendar
         ref={calendarRef}
         plugins={plugins}
@@ -652,16 +726,23 @@ const CalendarComponent = React.memo(function CalendarComponent() {
         select={handleDateSelect}
         eventClick={handleEventClick}
         height="auto"
-        contentHeight={isMobile ? 400 : 600}
-        aspectRatio={isMobile ? 1.2 : 1.8}
+        contentHeight="auto"
         moreLinkContent={(args) => `+${args.num} Events`}
         moreLinkClassNames="text-[10px] font-bold"
         windowResize={(arg) => {
           arg.view.calendar.updateSize()
         }}
-        stickyHeaderDates={true}
+        stickyHeaderDates={false}
         dayMaxEventRows={isMobile ? 3 : 4}
         eventMaxStack={isMobile ? 2 : 3}
+        multiMonthMaxColumns={1}
+        multiMonthMinWidth={300}
+        views={{
+          multiMonthYear: {
+            type: 'multiMonth',
+            duration: { months: 12 }
+          }
+        }}
       />
     </div>
   )
